@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Adlerflug über Winterthur</title>
+<meta name="description" content="Flieg als Steinadler vom Turm der Stadtkirche über ganz Winterthur. Interaktive 3D-Stadt aus Luftbildern, Höhendaten und Gebäudemodellen.">
+<meta name="theme-color" content="#0b0c12">
+<link rel="canonical" href="https://ironsworker.github.io/winterthur-adlerflug/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_CH">
+<meta property="og:title" content="Adlerflug über Winterthur">
+<meta property="og:description" content="Flieg als Steinadler vom Turm der Stadtkirche über ganz Winterthur.">
+<meta property="og:url" content="https://ironsworker.github.io/winterthur-adlerflug/">
+<meta property="og:image" content="https://ironsworker.github.io/winterthur-adlerflug/assets/vorschau.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="preload" href="./fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body data-state="load">
+<canvas id="c" aria-label="3D-Ansicht von Winterthur aus der Sicht des Adlers"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="stick" aria-hidden="true"><i></i></div>
+
+<main id="intro">
+ <h1>Adlerflug über Winterthur</h1>
+ <p>Du sitzt auf dem Südturm der Stadtkirche, die ganze Stadt unter dir. Wohin es geht, entscheidest du.</p>
+ <div class="go">
+  <button id="go" class="gold" data-do="abfliegen" disabled>Abfliegen</button>
+  <button id="tour" class="line" data-do="rundflug" disabled>Rundflug ansehen</button>
+ </div>
+ <div class="load"><div class="track"><i id="bar"></i></div><span id="status" role="status">Die Stadt wird geladen</span></div>
+</main>
+
+<section id="hud" aria-label="Flugdaten">
+ <div id="rose" aria-hidden="true"><canvas id="dial" width="10" height="10"></canvas><svg viewBox="-12 -12 24 24"><path d="M0-11 7 6.6 0 2.6-7 6.6Z"/></svg></div>
+ <div class="data">
+  <strong id="quartier">Altstadt</strong>
+  <dl>
+   <div><dt>Höhe</dt><dd><span id="h">0</span> m</dd></div>
+   <div><dt>Tempo</dt><dd><span id="v">0</span> km/h</dd></div>
+   <div id="lift"><dt>Steigen</dt><dd><span id="vz">0,0</span> m/s</dd></div>
+  </dl>
+ </div>
+</section>
+
+<nav id="bar-top" aria-label="Werkzeuge">
+ <button data-do="orte" data-panel="orte" data-i="orte" aria-expanded="false"><span>Orte</span></button>
+ <button data-do="rundflug" data-i="tour"><span>Rundflug</span></button>
+ <button data-do="zeit" data-panel="zeit" data-i="sonne" aria-expanded="false"><span>Tageszeit</span></button>
+ <button data-do="kamera" data-i="kamera"><span>Kamera</span></button>
+ <button id="b-ton" class="only" data-do="ton" aria-label="Ton ausschalten"></button>
+ <button class="only" data-do="mehr" data-panel="mehr" data-i="mehr" aria-label="Einstellungen und Quellen" title="Einstellungen und Quellen" aria-expanded="false"></button>
+</nav>
+
+<div id="ort" role="status"></div>
+<div id="hint" role="status"></div>
+<div id="toast" role="status"></div>
+
+<div id="pads">
+ <button data-do="landen" data-i="landen"><span>Landen</span></button>
+ <button data-hold="dive" data-i="tauch"><span>Sturzflug</span></button>
+ <button data-hold="flap" data-i="feder" class="big"><span>Flügelschlag</span></button>
+</div>
+
+<section class="panel" id="p-orte" role="dialog" aria-label="Orte" hidden>
+ <header><h2>Orte</h2><button class="only" data-do="zu" data-i="zu" aria-label="Schliessen"></button></header>
+ <ul id="places"></ul>
+ <button class="line wide" data-do="neustart">Zurück auf die Stadtkirche</button>
+</section>
+<section class="panel" id="p-zeit" role="dialog" aria-label="Tageszeit" hidden>
+ <header><h2>Tageszeit</h2><button class="only" data-do="zu" data-i="zu" aria-label="Schliessen"></button></header>
+ <label for="zeit">Sonnenstand am 27. Juni</label><output id="zeitwert" for="zeit">15:00 Uhr</output>
+ <input type="range" id="zeit" min="6" max="21.5" step="0.25" value="15">
+ <p>Um 15 Uhr passt das Licht am besten zu den Luftbildern.</p>
+</section>
+<section class="panel" id="p-hilfe" role="dialog" aria-label="Tasten" hidden>
+ <header><h2>Tasten</h2><button class="only" data-do="zu" data-i="zu" aria-label="Schliessen"></button></header>
+ <dl class="keys">
+  <div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Kurve fliegen</dd></div>
+  <div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Steigen, sinken</dd></div>
+  <div><dt><kbd>Leertaste</kbd></dt><dd>Flügelschlag</dd></div>
+  <div><dt><kbd>F</kbd></dt><dd>Sturzflug</dd></div>
+  <div><dt><kbd>Shift</kbd></dt><dd>Schnellflug</dd></div>
+  <div><dt><kbd>B</kbd></dt><dd>Bremsen</dd></div>
+  <div><dt><kbd>L</kbd></dt><dd>Landen</dd></div>
+  <div><dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>Umschauen, auch mit rechter Maustaste</dd></div>
+  <div><dt><kbd>C</kbd></dt><dd>Kamera wechseln</dd></div>
+  <div><dt><kbd>T</kbd></dt><dd>Rundflug</dd></div>
+  <div><dt><kbd>O</kbd></dt><dd>Orte</dd></div>
+  <div><dt><kbd>N</kbd></dt><dd>Namen ein oder aus</dd></div>
+  <div><dt><kbd>M</kbd></dt><dd>Ton</dd></div>
+  <div><dt><kbd>R</kbd></dt><dd>Zurück auf die Stadtkirche</dd></div>
+ </dl>
+ <p>Kreisende Milane zeigen Aufwinde. Wer dort mitkreist, steigt ohne Flügelschlag.</p>
+</section>
+<section class="panel" id="p-mehr" role="dialog" aria-label="Einstellungen und Quellen" hidden>
+ <header><h2>Einstellungen</h2><button class="only" data-do="zu" data-i="zu" aria-label="Schliessen"></button></header>
+ <label class="row"><span>Namen der Orte</span><input type="checkbox" id="s-namen"></label>
+ <label class="row"><span>Steigen und sinken umkehren</span><input type="checkbox" id="s-inv"></label>
+ <label class="row"><span>Bildqualität</span><select id="s-q"><option value="auto">Automatisch</option><option value="hoch">Hoch</option><option value="mittel">Mittel</option><option value="niedrig">Niedrig</option></select></label>
+ <button class="gold wide" id="s-re" data-do="neu" hidden>Neu laden mit dieser Qualität</button>
+ <div class="two"><button class="line" data-do="hilfe">Tasten</button><button class="line" data-do="voll">Vollbild</button></div>
+ <h3>Quellen</h3>
+ <div id="quellen" class="src">
+  <p>Luftbild: <a href="https://www.zh.ch/de/planen-bauen/geoinformation.html" target="_blank" rel="noopener">Kanton Zürich</a>, Orthofoto Sommer 2026, aufgenommen Ende Juni und Anfang Juli 2026. Umland und Berge: <a href="https://www.swisstopo.admin.ch/de/orthobilder-swissimage-10-cm" target="_blank" rel="noopener">SWISSIMAGE</a>.</p>
+  <p>Gelände: <a href="https://www.swisstopo.admin.ch/de/hoehenmodell-swissalti3d" target="_blank" rel="noopener">swissALTI3D</a> und <a href="https://www.swisstopo.admin.ch/de/hoehenmodell-swissaltiregio" target="_blank" rel="noopener">swissALTIRegio</a>. Gebäude: <a href="https://www.swisstopo.admin.ch/de/geodata/landscape/buildings3d3.html" target="_blank" rel="noopener">swissBUILDINGS3D 3.0 Beta</a>. Alle © swisstopo.</p>
+  <p>Bäume: Vegetationshöhen aus Laserdaten 2025, <a href="https://www.lfi.ch/" target="_blank" rel="noopener">BAFU und Landesforstinventar WSL</a>. Baujahr und Nutzung der Häuser: <a href="https://www.housing-stat.ch/de/home.html" target="_blank" rel="noopener">Gebäude- und Wohnungsregister, BFS</a>. Quartiere: <a href="https://stadtplan.winterthur.ch/" target="_blank" rel="noopener">Stadt Winterthur</a>.</p>
+  <p>Adler: <a href="https://sketchfab.com/3d-models/dd0552b1f93b441cbdd626a5b2abebbf" target="_blank" rel="noopener">3D-Scan der Virtual Museums of Małopolska</a> (CC0), Federn aus dem <a href="https://www.fws.gov/lab/featheratlas/" target="_blank" rel="noopener">Feather Atlas</a> des U.S. Fish &amp; Wildlife Service. Wolken: <a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky" target="_blank" rel="noopener">Poly Haven</a> (CC0).</p>
+  <p>Technik: <a href="https://threejs.org/" target="_blank" rel="noopener">three.js</a> (MIT), Schrift <a href="https://github.com/Omnibus-Type/Archivo" target="_blank" rel="noopener">Archivo</a> (OFL), Symbole <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a> (ISC).</p>
+  <p>Fassaden, Baumkronen und die Türme der Stadtkirche sind nachgebildet. Grundriss, Höhe, Dach und Standort der Häuser stammen aus den amtlichen Daten.</p>
+ </div>
+</section>
+
+<div id="fail" role="alert"><p id="failtext"></p></div>
+<noscript>Für den Adlerflug braucht es JavaScript.</noscript>
+<script src="./app.js" defer></script>
+</body>
+</html>
